@@ -1,12 +1,18 @@
 import React, { useState } from "react";
 
+interface Message {
+  user: string;
+  bot: string;
+}
+
 function App() {
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<{ user: string; bot: string }[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
 
   const handleSend = async () => {
     if (!input.trim()) return;
+
     const newMessage = { user: input, bot: "..." };
     setMessages([...messages, newMessage]);
     setInput("");
@@ -40,13 +46,19 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-100 p-6">
-      <h1 className="text-2xl font-bold text-center mb-4">🤖 AI JEE Mains Chatbot</h1>
+      <h1 className="text-2xl font-bold text-center mb-4">
+        🤖 AI JEE Mains Chatbot
+      </h1>
       <div className="max-w-2xl mx-auto bg-white p-4 rounded shadow">
         <div className="space-y-3 mb-4">
           {messages.map((msg, i) => (
             <div key={i} className="border-b pb-2">
-              <p><strong>You:</strong> {msg.user}</p>
-              <p className="text-blue-700"><strong>AI:</strong> {msg.bot}</p>
+              <p>
+                <strong>You:</strong> {msg.user}
+              </p>
+              <p className="text-blue-700">
+                <strong>AI:</strong> {msg.bot}
+              </p>
             </div>
           ))}
         </div>
