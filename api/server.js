@@ -1,15 +1,14 @@
-// api/server.js
-import express from "express";
-import cors from "cors";
-import fetch from "node-fetch";
-import dotenv from "dotenv";
+// api/server.js (CommonJS version)
+const express = require("express");
+const cors = require("cors");
+const fetch = require("node-fetch");
+require("dotenv").config();
 
-dotenv.config();
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// 🧠 Main AI Chat Endpoint
+// 🧠 AI Chat Endpoint
 app.post("/chat", async (req, res) => {
   try {
     const { message } = req.body;
@@ -20,7 +19,7 @@ app.post("/chat", async (req, res) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: Bearer ${process.env.OPENAI_API_KEY}, // your API key
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
       },
       body: JSON.stringify({
         model: "gpt-4o-mini", // or "gpt-3.5-turbo"
@@ -42,4 +41,4 @@ app.post("/chat", async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(✅ Chatbot backend running on port ${PORT}));
+app.listen(PORT, () => console.log(`✅ Chatbot backend running on port ${PORT}`));
