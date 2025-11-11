@@ -1,18 +1,13 @@
-// ✅ api/server.mjs — Gemini version (Free)
+// api/server.mjs
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import fetch from "node-fetch";
-
+import dotenv from "dotenv";
 dotenv.config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
-
-app.get("/", (req, res) => {
-  res.send("✅ AI JEE Chatbot backend (Gemini version) is running!");
-});
 
 app.post("/chat", async (req, res) => {
   try {
@@ -20,36 +15,38 @@ app.post("/chat", async (req, res) => {
     if (!message) return res.status(400).json({ error: "No message provided" });
 
     const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-    if (!GEMINI_API_KEY)
-      return res.status(500).json({ error: "Missing Gemini API Key" });
 
-    // Send request to Gemini API
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta1/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: message }] }],
+          contents: [
+            {
+              parts: [{ text: `You are an AI JEE Mains tutor. Explain step-by-step: ${message}` }],
+            },
+          ],
         }),
       }
     );
 
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error("Gemini API error:", errText);
-      return res.status(502).json({ error: "Gemini API request failed", details: errText });
-    }
-
     const data = await response.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response.";
+
+    // Handle Gemini response safely
+    const reply =
+      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      data?.error?.message ||
+      "Sorry, I couldn’t find an answer.";
+
     res.json({ reply });
   } catch (err) {
-    console.error("Server error:", err);
-    res.status(500).json({ error: "Internal server error" });
+    console.error("Error:", err);
+    res.status(500).json({ error: "Gemini API request failed" });
   }
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`🚀 Gemini chatbot running on port ${PORT}`));
+app.listen(PORT, () => console.log(`✅ Chatbot backend running on port ${PORT}`));
