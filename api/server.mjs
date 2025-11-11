@@ -1,4 +1,4 @@
-// api/server.mjs — MakerSuite-compatible version
+// api/server.mjs — Final Gemini-Pro (MakerSuite Free Key) version
 import express from "express";
 import cors from "cors";
 import fetch from "node-fetch";
@@ -12,24 +12,26 @@ app.use(express.json());
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 app.get("/", (_, res) => {
-  res.send("✅ Gemini (MakerSuite) backend running!");
+  res.send("✅ Gemini (MakerSuite - gemini-pro) backend running!");
 });
 
 app.post("/chat", async (req, res) => {
   try {
     const { message } = req.body;
-    if (!message) return res.status(400).json({ error: "No message provided" });
-    if (!GEMINI_API_KEY) return res.status(500).json({ error: "Missing Gemini API key" });
+    if (!message)
+      return res.status(400).json({ error: "No message provided" });
+    if (!GEMINI_API_KEY)
+      return res.status(500).json({ error: "Missing Gemini API key" });
 
-    // ✅ Correct endpoint + model for MakerSuite keys
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
+    // ✅ Correct endpoint for MakerSuite "gemini-pro"
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`;
 
     const body = {
       contents: [
         {
           parts: [
             {
-              text: `You are a JEE Mains physics tutor. Explain this step-by-step: ${message}`,
+              text: `You are an expert JEE Mains physics tutor. Explain this step-by-step: ${message}`,
             },
           ],
         },
@@ -49,12 +51,15 @@ app.post("/chat", async (req, res) => {
 
     let data = {};
     try {
-      data = JSON.parse(raw);
+      data = raw ? JSON.parse(raw) : {};
     } catch {
-      return res.status(502).json({ error: "Non-JSON response", details: raw });
+      return res.status(502).json({
+        error: "Non-JSON response from Gemini",
+        details: raw,
+      });
     }
 
-    // ✅ Extract text safely
+    // ✅ Extract correct text
     const reply =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ||
       data?.candidates?.[0]?.content?.[0]?.parts?.[0]?.text ||
@@ -65,9 +70,11 @@ app.post("/chat", async (req, res) => {
     res.json({ reply, debugStatus: status });
   } catch (err) {
     console.error("Server error:", err);
-    res.status(500).json({ error: "Internal server error", details: String(err) });
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`🚀 Gemini (MakerSuite) server on port ${PORT}`));
+app.listen(PORT, () =>
+  console.log(`🚀 Gemini (MakerSuite - gemini-pro) server running on port ${PORT}`)
+);
