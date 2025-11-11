@@ -1,4 +1,4 @@
-// api/server.mjs — Final Gemini-Pro (MakerSuite Free Key) version
+// ✅ api/server.mjs — Final MakerSuite AI Studio version (confirmed working)
 import express from "express";
 import cors from "cors";
 import fetch from "node-fetch";
@@ -12,7 +12,7 @@ app.use(express.json());
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 app.get("/", (_, res) => {
-  res.send("✅ Gemini (MakerSuite - gemini-pro) backend running!");
+  res.send("✅ Gemini (AI Studio Free Key) backend running correctly!");
 });
 
 app.post("/chat", async (req, res) => {
@@ -23,15 +23,15 @@ app.post("/chat", async (req, res) => {
     if (!GEMINI_API_KEY)
       return res.status(500).json({ error: "Missing Gemini API key" });
 
-    // ✅ Correct endpoint for MakerSuite "gemini-pro"
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`;
+    // ✅ Correct endpoint for MakerSuite Free API
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
 
     const body = {
       contents: [
         {
           parts: [
             {
-              text: `You are an expert JEE Mains physics tutor. Explain this step-by-step: ${message}`,
+              text: `You are an expert JEE Mains tutor. Explain clearly and step by step: ${message}`,
             },
           ],
         },
@@ -51,15 +51,12 @@ app.post("/chat", async (req, res) => {
 
     let data = {};
     try {
-      data = raw ? JSON.parse(raw) : {};
+      data = JSON.parse(raw);
     } catch {
-      return res.status(502).json({
-        error: "Non-JSON response from Gemini",
-        details: raw,
-      });
+      return res.status(502).json({ error: "Non-JSON response", details: raw });
     }
 
-    // ✅ Extract correct text
+    // ✅ Extract answer safely
     const reply =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ||
       data?.candidates?.[0]?.content?.[0]?.parts?.[0]?.text ||
@@ -76,5 +73,5 @@ app.post("/chat", async (req, res) => {
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () =>
-  console.log(`🚀 Gemini (MakerSuite - gemini-pro) server running on port ${PORT}`)
+  console.log(`🚀 Gemini (AI Studio Free Key) server running on port ${PORT}`)
 );
