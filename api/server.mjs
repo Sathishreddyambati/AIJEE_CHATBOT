@@ -1,4 +1,4 @@
-// ✅ api/server.cjs (ES Module + Render compatible)
+// ✅ api/server.mjs — Gemini version (Free)
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -10,57 +10,45 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Health check route
 app.get("/", (req, res) => {
-  res.send("✅ AI JEE Chatbot backend is running properly!");
+  res.send("✅ AI JEE Chatbot backend (Gemini version) is running!");
 });
 
-// Main chat route
 app.post("/chat", async (req, res) => {
   try {
     const { message } = req.body;
-    if (!message) {
-      return res.status(400).json({ error: "No message provided" });
-    }
+    if (!message) return res.status(400).json({ error: "No message provided" });
 
-    const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-    if (!OPENAI_API_KEY) {
-      console.error("❌ Missing OpenAI API key");
-      return res.status(500).json({ error: "Server configuration error" });
-    }
+    const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+    if (!GEMINI_API_KEY)
+      return res.status(500).json({ error: "Missing Gemini API Key" });
 
-    // Call OpenAI API
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini", // You can change to gpt-3.5-turbo if needed
-        messages: [
-          { role: "system", content: "You are an expert JEE Mains tutor. Explain each step clearly and logically." },
-          { role: "user", content: message },
-        ],
-        max_tokens: 600,
-        temperature: 0.3,
-      }),
-    });
+    // Send request to Gemini API
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: message }] }],
+        }),
+      }
+    );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error("❌ OpenAI API Error:", response.status, errorText);
-      return res.status(502).json({ error: "OpenAI API request failed", details: errorText });
+      const errText = await response.text();
+      console.error("Gemini API error:", errText);
+      return res.status(502).json({ error: "Gemini API request failed", details: errText });
     }
 
     const data = await response.json();
-    const reply = data?.choices?.[0]?.message?.content || "⚠️ No valid response from AI.";
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response.";
     res.json({ reply });
   } catch (err) {
-    console.error("🔥 Server error:", err);
+    console.error("Server error:", err);
     res.status(500).json({ error: "Internal server error" });
   }
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`🚀 AI JEE Chatbot backend running on port ${PORT}`));
+app.listen(PORT, () => console.log(`🚀 Gemini chatbot running on port ${PORT}`));
