@@ -1,51 +1,32 @@
-// api/server.mjs
+import fetch from "node-fetch"; // Import fetch for HTTP requests
 
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-import Bytez from "bytez.js";
+// Replace this URL with the correct Hugging Face Inference API URL
+const hfAPIUrl = "https://api-inference.huggingface.co/models/<model_name>";
+const apiKey = process.env.HF_API_KEY; // Using the API key stored in the .env file
 
-dotenv.config();
-
-const app = express();
-app.use(cors());
-app.use(express.json());
-
-// ✅ Initialize Bytez SDK
-const sdk = new Bytez(process.env.BYTEZ_API_KEY);
-
-// ✅ Choose model (you can change if needed)
-const model = sdk.model("Qwen/Qwen3-4B-Instruct-2507");
-
-// 🧠 AI Chat Endpoint
+// Handle the request for the chatbot
 app.post("/chat", async (req, res) => {
   try {
     const { message } = req.body;
+    if (!message) return res.status(400).json({ error: "No message provided" });
 
-    if (!message)
-      return res.status(400).json({ error: "No message provided" });
+    // Sending message to Hugging Face's model
+    const response = await fetch(hfAPIUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        inputs: message,
+      }),
+    });
 
-    // Send user message to Bytez model
-    const { error, output } = await model.run([
-      {
-        role: "user",
-        content: message
-      }
-    ]);
-
-    if (error) {
-      console.error("Bytez Error:", error);
-      return res.status(500).json({ error: "Bytez model error", details: error });
-    }
-
-    // Extract and send the AI's reply
-    const reply = output?.[0]?.content || "Sorry, I couldn’t find an answer.";
+    const data = await response.json();
+    const reply = data?.generated_text || "Sorry, I couldn’t find an answer.";
     res.json({ reply });
   } catch (err) {
-    console.error("Server Error:", err);
-    res.status(500).json({ error: "Internal server error" });
+    console.error("Error:", err);
+    res.status(500).json({ error: "Server error" });
   }
 });
-
-const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`🚀 Bytez Chatbot running on port ${PORT}`));
