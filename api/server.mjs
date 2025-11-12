@@ -1,77 +1,51 @@
-// ✅ api/server.mjs — Final MakerSuite AI Studio version (confirmed working)
+// api/server.mjs
+
 import express from "express";
 import cors from "cors";
-import fetch from "node-fetch";
 import dotenv from "dotenv";
+import Bytez from "bytez.js";
+
 dotenv.config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+// ✅ Initialize Bytez SDK
+const sdk = new Bytez(process.env.BYTEZ_API_KEY);
 
-app.get("/", (_, res) => {
-  res.send("✅ Gemini (AI Studio Free Key) backend running correctly!");
-});
+// ✅ Choose model (you can change if needed)
+const model = sdk.model("Qwen/Qwen3-4B-Instruct-2507");
 
+// 🧠 AI Chat Endpoint
 app.post("/chat", async (req, res) => {
   try {
     const { message } = req.body;
+
     if (!message)
       return res.status(400).json({ error: "No message provided" });
-    if (!GEMINI_API_KEY)
-      return res.status(500).json({ error: "Missing Gemini API key" });
 
-    // ✅ Correct endpoint for MakerSuite Free API
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
+    // Send user message to Bytez model
+    const { error, output } = await model.run([
+      {
+        role: "user",
+        content: message
+      }
+    ]);
 
-    const body = {
-      contents: [
-        {
-          parts: [
-            {
-              text: `You are an expert JEE Mains tutor. Explain clearly and step by step: ${message}`,
-            },
-          ],
-        },
-      ],
-    };
-
-    const r = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-
-    const status = r.status;
-    const raw = await r.text();
-    console.log("Gemini HTTP status:", status);
-    console.log("Gemini raw text:", raw);
-
-    let data = {};
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      return res.status(502).json({ error: "Non-JSON response", details: raw });
+    if (error) {
+      console.error("Bytez Error:", error);
+      return res.status(500).json({ error: "Bytez model error", details: error });
     }
 
-    // ✅ Extract answer safely
-    const reply =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      data?.candidates?.[0]?.content?.[0]?.parts?.[0]?.text ||
-      data?.candidates?.[0]?.content?.[0]?.text ||
-      data?.text ||
-      "Sorry, I couldn’t find an answer.";
-
-    res.json({ reply, debugStatus: status });
+    // Extract and send the AI's reply
+    const reply = output?.[0]?.content || "Sorry, I couldn’t find an answer.";
+    res.json({ reply });
   } catch (err) {
-    console.error("Server error:", err);
+    console.error("Server Error:", err);
     res.status(500).json({ error: "Internal server error" });
   }
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () =>
-  console.log(`🚀 Gemini (AI Studio Free Key) server running on port ${PORT}`)
-);
+app.listen(PORT, () => console.log(`🚀 Bytez Chatbot running on port ${PORT}`));
