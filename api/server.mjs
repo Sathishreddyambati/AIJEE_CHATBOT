@@ -1,42 +1,65 @@
-import express from "express"; // Importing express
-import fetch from "node-fetch"; // For HTTP requests to Hugging Face or other APIs
-import dotenv from "dotenv"; // To load environment variables from the .env file
+import express from "express";
+import fetch from "node-fetch";
+import cors from "cors";
+import dotenv from "dotenv";
+dotenv.config(); // Load environment variables
 
-dotenv.config(); // Loads environment variables from .env
+const app = express();
 
-const app = express(); // Initialize the Express app
+// Middleware setup
+app.use(cors());
+app.use(express.json());
 
-app.use(express.json()); // Middleware to parse JSON requests
+// Hugging Face API Key from environment variables
+const hfApiKey = process.env.HF_API_KEY;
 
-// Route to handle chat
+// Hugging Face API URL for model inference
+const huggingFaceApiUrl = "https://api-inference.huggingface.co/models/YOUR_MODEL_NAME"; // Replace YOUR_MODEL_NAME with the correct model name from Hugging Face
+
+// Handle the /chat route for user input
 app.post("/chat", async (req, res) => {
-  try {
-    const { message } = req.body;
-    if (!message) return res.status(400).json({ error: "No message provided" });
+  const { message } = req.body;
+  if (!message) {
+    return res.status(400).json({ error: "No message provided" });
+  }
 
-    // Call Hugging Face or your selected API here
-    const response = await fetch("https://api-inference.huggingface.co/models/your-model-name", {
+  try {
+    // Sending the request to Hugging Face API for text generation
+    const response = await fetch(huggingFaceApiUrl, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${process.env.HF_API_KEY}`, // Using Hugging Face API Key from .env file
         "Content-Type": "application/json",
+        "Authorization": `Bearer ${hfApiKey}`, // Authorization with Hugging Face API Key
       },
       body: JSON.stringify({
         inputs: message,
       }),
     });
 
+    // If the API request is successful, get the response
     const data = await response.json();
-    const reply = data?.generated_text || "Sorry, I couldn’t find an answer."; // Extract the reply
-    res.json({ reply }); // Send the reply back to the user
+
+    // Check if the response contains a valid output
+    if (data && data[0] && data[0].generated_text) {
+      return res.json({
+        reply: data[0].generated_text, // Return the generated response from Hugging Face model
+      });
+    } else {
+      return res.status(500).json({
+        error: "No reply from model",
+      });
+    }
   } catch (err) {
     console.error("Error:", err);
-    res.status(500).json({ error: "Server error" });
+    return res.status(500).json({
+      error: "Server error",
+      details: err.message,
+    });
   }
 });
 
 // Start the server
-const PORT = process.env.PORT || 10000; // Set the port for the server
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+const port = process.env.PORT || 3001;
+app.listen(port, () => {
+  console.log(`✅ Server running on port ${port}`);
 });
