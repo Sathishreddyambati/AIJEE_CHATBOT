@@ -14,7 +14,7 @@ app.use(express.json());
 const hfApiKey = process.env.HF_API_KEY;
 
 // Hugging Face API URL for model inference
-const huggingFaceApiUrl = "https://api-inference.huggingface.co/models/YOUR_MODEL_NAME"; // Replace YOUR_MODEL_NAME with the correct model name from Hugging Face
+const huggingFaceApiUrl = "https://api-inference.huggingface.co/models/Qwen/Qwen3-VL-4B-Instruct"; // Replace YOUR_MODEL_NAME with the correct model name from Hugging Face
 
 // Handle the /chat route for user input
 app.post("/chat", async (req, res) => {
