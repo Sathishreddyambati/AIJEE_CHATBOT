@@ -1,65 +1,63 @@
 import express from "express";
-import fetch from "node-fetch";
 import cors from "cors";
 import dotenv from "dotenv";
-dotenv.config(); // Load environment variables
+import fetch from "node-fetch";
 
+dotenv.config();
 const app = express();
-
-// Middleware setup
 app.use(cors());
 app.use(express.json());
 
-// Hugging Face API Key from environment variables
-const hfApiKey = process.env.HF_API_KEY;
+const PORT = process.env.PORT || 10000;
 
-// Hugging Face API URL for model inference
-const huggingFaceApiUrl = "https://api-inference.huggingface.co/models/Qwen/Qwen3-VL-4B-Instruct"; // Replace YOUR_MODEL_NAME with the correct model name from Hugging Face
+// Root route
+app.get("/", (req, res) => {
+  res.send("✅ Bytez Chatbot server is running successfully!");
+});
 
-// Handle the /chat route for user input
+// Chat endpoint
 app.post("/chat", async (req, res) => {
-  const { message } = req.body;
-  if (!message) {
-    return res.status(400).json({ error: "No message provided" });
-  }
-
   try {
-    // Sending the request to Hugging Face API for text generation
-    const response = await fetch(huggingFaceApiUrl, {
+    const { message } = req.body;
+
+    if (!process.env.BYTEZ_API_KEY) {
+      return res.status(500).json({ error: "BYTEZ_API_KEY not found in environment" });
+    }
+
+    // Bytez API call
+    const response = await fetch("https://api.bytez.com/v1/models/Qwen/Qwen3-0.6B/run", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${hfApiKey}`, // Authorization with Hugging Face API Key
+        "Authorization": `Bearer ${process.env.BYTEZ_API_KEY}`
       },
       body: JSON.stringify({
-        inputs: message,
-      }),
+        input: [
+          {
+            role: "user",
+            content: message
+          }
+        ]
+      })
     });
 
-    // If the API request is successful, get the response
     const data = await response.json();
 
-    // Check if the response contains a valid output
-    if (data && data[0] && data[0].generated_text) {
-      return res.json({
-        reply: data[0].generated_text, // Return the generated response from Hugging Face model
-      });
-    } else {
-      return res.status(500).json({
-        error: "No reply from model",
-      });
+    if (data.error) {
+      console.error("Bytez API Error:", data.error);
+      return res.status(500).json({ error: data.error });
     }
-  } catch (err) {
-    console.error("Error:", err);
-    return res.status(500).json({
-      error: "Server error",
-      details: err.message,
-    });
+
+    // Check output
+    const reply = data.output?.[0]?.content || "Sorry, I couldn’t find an answer.";
+    res.json({ reply });
+
+  } catch (error) {
+    console.error("Server Error:", error);
+    res.status(500).json({ error: "Server error", details: error.message });
   }
 });
 
-// Start the server
-const port = process.env.PORT || 3001;
-app.listen(port, () => {
-  console.log(`✅ Server running on port ${port}`);
+app.listen(PORT, () => {
+  console.log(`🚀 Bytez Chatbot server running on port ${PORT}`);
 });
